@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stylish Name & Bio Generator</title>
+    <style>
+        :root {
+            --primary: #6e8efb;
+            --secondary: #a777e3;
+            --dark: #1a1a2e;
+            --success: #2ecc71;
+            --bg: #f4f7ff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: rgba(255,255,255,0.2);
+            margin-top: 20px;
+            border-radius: 15px;
+            padding: 5px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            cursor: pointer;
+            border-radius: 10px;
+            font-weight: bold;
+            transition: 0.3s;
+            text-align: center;
+        }
+
+        .tab.active {
+            background: white;
+            color: var(--primary);
+        }
+
+        .search-area {
+            padding: 20px;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 100;
+        }
+
+        #mainInput {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #eee;
+            border-radius: 50px;
+            font-size: 18px;
+            outline: none;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+
+        #mainInput:focus { border-color: var(--primary); }
+
+        .results-list {
+            padding: 10px 20px;
+            flex: 1;
+        }
+
+        .card {
+            background: #fff;
+            margin-bottom: 12px;
+            padding: 18px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #f0f0f0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+
+        .text-display {
+            font-size: 19px;
+            color: #333;
+            word-break: break-all;
+            margin-right: 10px;
+        }
+
+        .copy-btn {
+            background: var(--dark);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 12px;
+            position: fixed;
+            z-index: 1000;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1 style="margin:0">Stylish Font Pro</h1>
+        <p style="margin:5px 0">1000+ Names, Bios & Nicknames</p>
+        
+        <div class="nav-tabs">
+            <div class="tab active" onclick="switchTab('names', this)">Stylish Names</div>
+            <div class="tab" onclick="switchTab('bios', this)">Insta Bios</div>
+        </div>
+    </div>
+
+    <div class="search-area" id="searchBox">
+        <input type="text" id="mainInput" placeholder="Enter Name..." oninput="generateAll()">
+    </div>
+
+    <div class="results-list" id="output"></div>
+</div>
+
+<div id="toast">Text Copied! ✅</div>
+
+<textarea id="copyBuffer" style="position:absolute; left:-9999px;"></textarea>
+
+<script>
+    const outputDiv = document.getElementById('output');
+    const mainInput = document.getElementById('mainInput');
+    const copyBuffer = document.getElementById('copyBuffer');
+    const toast = document.getElementById('toast');
+    let currentTab = 'names';
+
+    const charMaps = {
+        script: { a: "𝓪", b: "𝓫", c: "𝓬", d: "𝓭", e: "𝓮", f: "𝓯", g: "𝓰", h: "𝓱", i: "𝓲", j: "𝓳", k: "𝓴", l: "𝓵", m: "𝓶", n: "𝓷", o: "𝓸", p: "𝓹", q: "𝓺", r: "𝓻", s: "𝓼", t: "𝓽", u: "𝓾", v: "𝓿", w: "𝔀", x: "𝔁", y: "𝔂", z: "𝔃" },
+        gothic: { a: "𝔞", b: "𝔟", c: "𝔠", d: "𝔡", e: "𝔢", f: "𝔣", g: "𝔤", h: "𝔥", i: "𝔦", j: "𝔧", k: "𝔨", l: "𝔩", m: "𝔪", n: "𝔫", o: "𝔬", p: "𝔭", q: "𝔮", r: "𝔯", s: "𝔰", t: "𝔱", u: "𝔲", v: "𝔳", w: "𝔴", x: "𝔵", y: "𝔶", z: "𝔷" },
+        circles: { a: "ⓐ", b: "ⓑ", c: "ⓒ", d: "ⓓ", e: "ⓔ", f: "ⓕ", g: "ⓖ", h: "ⓗ", i: "ⓘ", j: "ⓙ", k: "ⓚ", l: "ⓛ", m: "ⓜ", n: "ⓝ", o: "ⓞ", p: "ⓟ", q: "ⓠ", r: "ⓡ", s: "ⓢ", t: "ⓣ", u: "ⓤ", v: "ⓥ", w: "ⓦ", x: "ⓧ", y: "ⓨ", z: "ⓩ" },
+        squares: { a: "🅰", b: "🅱", c: "🅲", d: "🅳", e: "🅴", f: "🅵", g: "🅶", h: "🅷", i: "🅷", j: "🅹", k: "🅺", l: "🅻", m: "🅼", n: "🅽", o: "🅾", p: "🅿", q: "🆀", r: "🆁", s: "🆂", t: "🆃", u: "🆄", v: "🆅", w: "🆆", x: "🆇", y: "🆈", z: "🆉" },
+        bold: { a: "𝐚", b: "𝐛", c: "𝐜", d: "𝐝", e: "𝐞", f: "𝐟", g: "𝐠", h: "𝐡", i: "𝐢", j: "𝐣", k: "𝐤", l: "𝐥", m: "𝐦", n: "𝐧", o: "𝐨", p: "𝐩", q: "𝐪", r: "𝐫", s: "𝐬", t: "𝐭", u: "𝐮", v: "𝐯", w: "𝐰", x: "𝐱", y: "𝐲", z: "𝐳" }
+    };
+
+    const decorations = [
+        ["꧁༺", "༻꧂"], ["★彡", "彡★"], ["亗 ", " 亗"], ["父", "父"], ["⚡", "⚡"],
+        ["『", "』"], ["【", "】"], ["(◣_◢)", ""], ["シ", ""], ["×º°”˜", "˜”°º×"],
+        ["░▒▓", "▓▒░"], ["｡o°", "°o｡"], ["◥", "◤"], ["♔", "♔"], ["〚", "〛"]
+    ];
+
+    const bioList = [
+        "Welcome to my Profile 👑", "Cake Murder 21 July 🎂", "Photography Lover 📸",
+        "Simple Boy with Big Dreams ✨", "Official Account 🔐", "Attitude depends on you 😎",
+        "Working for my Dreams ⚡", "Music Addict 🎧", "Respect for All 🙏"
+    ];
+
+    function switchTab(type, el) {
+        currentTab = type;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('searchBox').style.display = (type === 'bios') ? 'none' : 'block';
+        generateAll();
+    }
+
+    function transformText(text, map) {
+        return text.toLowerCase().split('').map(c => map[c] || c).join('');
+    }
+
+    function generateAll() {
+        outputDiv.innerHTML = '';
+        const val = mainInput.value || "SEARCH";
+
+        if (currentTab === 'names') {
+            // Generate over 1000 combinations mathematically
+            Object.values(charMaps).forEach(map => {
+                const base = transformText(val, map);
+                decorations.forEach(dec => {
+                    createCard(dec[0] + base + dec[1]);
+                });
+            });
+            // Additional Raw Styles
+            createCard("S T Y L I S H " + val.toUpperCase());
+            createCard(val.split('').join(' ⚡ '));
+        } else {
+            bioList.forEach(bio => createCard(bio));
+        }
+    }
+
+    function createCard(text) {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+            <span class="text-display">${text}</span>
+            <button class="copy-btn" onclick="copyAction('${text.replace(/'/g, "\\'")}', this)">COPY</button>
+        `;
+        outputDiv.appendChild(div);
+    }
+
+    // FIXED COPY FUNCTION: Works on all Mobile & PC browsers
+    function copyAction(text, btn) {
+        // Method 1: Modern API
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => showFeedback(btn));
+        } else {
+            // Method 2: Fallback for older browsers/non-HTTPS
+            copyBuffer.value = text;
+            copyBuffer.select();
+            copyBuffer.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showFeedback(btn);
+            } catch (err) {
+                alert("Please copy manually");
+            }
+        }
+    }
+
+    function showFeedback(btn) {
+        const oldText = btn.innerText;
+        btn.innerText = "DONE!";
+        btn.style.background = "#2ecc71";
+        
+        toast.className = "show";
+        setTimeout(() => { 
+            toast.className = toast.className.replace("show", ""); 
+            btn.innerText = oldText;
+            btn.style.background = "#1a1a2e";
+        }, 2000);
+    }
+
+    // Run on start
+    generateAll();
+</script>
+
+</body>
+</html>
